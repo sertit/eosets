@@ -130,14 +130,13 @@ def compare_geom(
         if not sub_name:
             sub_name = obj.condensed_name
         geom_ci_path = obj_folder / sub_name / geom_out.name
-
     geom = getattr(obj, geom_type)()
     geom.to_file(geom_out)
 
     try:
         ci.assert_geom_equal(geom_ci_path, geom_out)
     except AssertionError:
-        LOGGER.warning("Extent not equal, trying almost equal.")
+        LOGGER.warning(f"'{geom_type}' not equal, trying almost equal.")
         ci.assert_geom_almost_equal(geom_ci_path, geom_out)
 
     return geom

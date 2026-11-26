@@ -22,13 +22,12 @@ from collections import defaultdict
 from enum import unique
 
 try:
-    from typing import Self
+    from typing import Literal, Self
 except Exception:
     from typing import Self
 
 import geopandas as gpd
 import xarray as xr
-from eoreader import cache
 from eoreader.bands import BandsType, to_band, to_str
 from eoreader.products import Product
 from eoreader.reader import Reader
@@ -279,50 +278,31 @@ class Mosaic(Set):
         # TODO: how ? Just return the fields that are shared between mosaic's components ? Or create a XML from scratch ?
         raise NotImplementedError
 
-    @cache
-    def footprint(self) -> gpd.GeoDataFrame:
+    def _compute_geom(
+        self, geom_type: Literal["extent", "footprint"]
+    ) -> gpd.GeoDataFrame:
         """
-        Get the footprint of the mosaic.
+        Get the extent or the footprint of the set.
 
+        Args:
+            geom_type (Literal["extent", "footprint"]): Either 'extent' or 'footprint'
         Returns:
-            gpd.GeoDataFrame: Footprint of the mosaic
+            gpd.GeoDataFrame: Footprint of the set
         """
+        LOGGER.debug(f"\tComputing {geom_type} on {self.condensed_name}...")
         ref_prod = self.get_first_prod()
-        footprint: gpd.GeoDataFrame = self.get_first_prod().footprint()
+        geom: gpd.GeoDataFrame = getattr(ref_prod, geom_type)()
 
         if self.nof_prods > 1:
             for prod in self.get_prods()[1:]:
-                footprint = footprint.overlay(
-                    prod.footprint().to_crs(ref_prod.crs()), how="union"
+                geom = geom.overlay(
+                    getattr(prod, geom_type)().to_crs(ref_prod.crs()), how="union"
                 )
 
             # Dissolve and explode the footprint
-            footprint = footprint.dissolve().explode(ignore_index=True)
+            geom = geom.dissolve().explode(ignore_index=True)
 
-        return footprint
-
-    @cache
-    def extent(self) -> gpd.GeoDataFrame:
-        """
-        Get the extent of the mosaic.
-
-        Returns:
-            gpd.GeoDataFrame: Extent of the mosaic
-
-        """
-        ref_prod = self.get_first_prod()
-        extent: gpd.GeoDataFrame = self.get_first_prod().extent()
-
-        if self.nof_prods > 1:
-            for prod in self.get_prods()[1:]:
-                extent = extent.overlay(
-                    prod.extent().to_crs(ref_prod.crs()), how="union"
-                )
-
-            # Dissolve and explode the extent
-            extent = extent.dissolve().explode(ignore_index=True)
-
-        return extent
+        return geom
 
     def _get_band_suffix(self):
         """Get the band suffix"""

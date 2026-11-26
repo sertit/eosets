@@ -19,11 +19,11 @@ import logging
 import os
 from collections import defaultdict
 from enum import unique
+from typing import Literal
 
 import geopandas as gpd
 import numpy as np
 import xarray as xr
-from eoreader import cache
 from eoreader.bands import BandsType, to_band, to_str
 from eoreader.reader import Reader
 from eoreader.utils import UINT16_NODATA
@@ -247,39 +247,26 @@ class Series(Set):
         # TODO: how ? Just return the fields that are shared between series' components ? Or create a XML from scratch ?
         raise NotImplementedError
 
-    @cache
-    def footprint(self) -> gpd.GeoDataFrame:
+    def _compute_geom(
+        self, geom_type: Literal["extent", "footprint"]
+    ) -> gpd.GeoDataFrame:
         """
-        Get the footprint of the series, i.e. the intersection between all mosaics in the reference mosaic's CRS.
+        Get the extent or the footprint of the set.
 
+        Args:
+            geom_type (Literal["extent", "footprint"]): Either 'extent' or 'footprint'
         Returns:
-            gpd.GeoDataFrame: Footprint of the mosaic
+            gpd.GeoDataFrame: Footprint of the set
         """
-        footprint = None
+        LOGGER.debug(f"\tComputing {geom_type} on {self.condensed_name}...")
+        geom = None
         for mos in self.mosaics:
-            geom: gpd.GeoDataFrame = mos.footprint().to_crs(self.reference_mosaic.crs)
-            if footprint is None:
-                footprint = geom
+            if geom is None:
+                geom = getattr(mos, geom_type)().to_crs(self.reference_mosaic.crs)
             else:
-                footprint = footprint.overlay(geom, "intersection")
+                geom = geom.overlay(geom, "intersection")
 
-        return footprint
-
-    @cache
-    def extent(self) -> gpd.GeoDataFrame:
-        """
-        Get the extent of the series, i.e. the intersection between all mosaics in the reference mosaic's CRS.
-
-        Returns:
-            gpd.GeoDataFrame: Extent of the mosaic
-
-        """
-        extent = None
-        for mos in self.mosaics:
-            geom: gpd.GeoDataFrame = mos.footprint().to_crs(self.reference_mosaic.crs)
-            extent = geom if extent is None else extent.overlay(geom, "intersection")
-
-        return extent
+        return geom
 
     def load(
         self,

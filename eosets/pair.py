@@ -18,10 +18,10 @@
 import logging
 import os
 from enum import unique
+from typing import Literal
 
 import geopandas as gpd
 import xarray as xr
-from eoreader import cache
 from eoreader.bands import BandsType, to_band, to_str
 from eoreader.products import Product
 from eoreader.utils import UINT16_NODATA
@@ -210,45 +210,29 @@ class Pair(Set):
         # TODO: how ? Just return the fields that are shared between pair's components ? Or create a XML from scratch ?
         raise NotImplementedError
 
-    @cache
-    def footprint(self) -> gpd.GeoDataFrame:
+    def _compute_geom(
+        self, geom_type: Literal["extent", "footprint"]
+    ) -> gpd.GeoDataFrame:
         """
-        Get the footprint of the pair, i.e. the intersection between reference and secondary footprints.
+        Get the extent or the footprint of the set.
 
+        Args:
+            geom_type (Literal["extent", "footprint"]): Either 'extent' or 'footprint'
         Returns:
-            gpd.GeoDataFrame: Footprint of the pair
+            gpd.GeoDataFrame: Footprint of the set
         """
-        ref_geom: gpd.GeoDataFrame = self.reference_mosaic.footprint()
+        LOGGER.debug(f"\tComputing {geom_type} on {self.condensed_name}...")
+        ref_geom: gpd.GeoDataFrame = getattr(self.reference_mosaic, geom_type)()
 
         if self.has_secondary:
-            second_geom: gpd.GeoDataFrame = self.secondary_mosaic.footprint().to_crs(
-                self.reference_mosaic.crs
-            )
+            second_geom: gpd.GeoDataFrame = getattr(
+                self.secondary_mosaic, geom_type
+            )().to_crs(self.reference_mosaic.crs)
             footprint = ref_geom.overlay(second_geom, "intersection")
         else:
             footprint = ref_geom
 
         return footprint
-
-    @cache
-    def extent(self) -> gpd.GeoDataFrame:
-        """
-        Get the extent of the pair, i.e. the intersection between reference and secondary extents.
-
-        Returns:
-            gpd.GeoDataFrame: Extent of the pair
-
-        """
-        ref_geom: gpd.GeoDataFrame = self.reference_mosaic.extent()
-
-        if self.has_secondary:
-            second_geom: gpd.GeoDataFrame = self.secondary_mosaic.extent().to_crs(
-                self.reference_mosaic.crs
-            )
-            extent = ref_geom.overlay(second_geom, "intersection")
-        else:
-            extent = ref_geom
-        return extent
 
     def load(
         self,
@@ -521,11 +505,17 @@ class Pair(Set):
             + list(sec_band_mapping.values())
             + list(diff_band_mapping.values())
         )
-        ref_ds = ref_ds.rename_vars(ref_band_mapping)
 
         if self.has_secondary:
-            sec_ds = rasters.collocate(ref_ds, sec_ds.rename_vars(sec_band_mapping))
-            diff_ds = rasters.collocate(ref_ds, diff_ds.rename_vars(diff_band_mapping))
+            if len(sec_ds) > 0:
+                sec_ds = rasters.collocate(ref_ds, sec_ds)
+            if len(diff_ds) > 0:
+                diff_ds = rasters.collocate(ref_ds, diff_ds)
+
+        # Rename vars
+        ref_ds = ref_ds.rename_vars(ref_band_mapping)
+        sec_ds = sec_ds.rename_vars(sec_band_mapping)
+        diff_ds = diff_ds.rename_vars(diff_band_mapping)
 
         # Merge datasets
         band_ds = xr.merge([ref_ds, sec_ds, diff_ds])

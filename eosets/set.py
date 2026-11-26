@@ -22,11 +22,12 @@ import shutil
 import tempfile
 from abc import abstractmethod
 from enum import unique
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import geopandas as gpd
 import numpy as np
 import xarray as xr
+from eoreader import cache
 from eoreader.bands import BandNames, BandsType, BandType, to_band, to_str
 from eoreader.env_vars import CI_EOREADER_BAND_FOLDER
 from eoreader.products import Product, SensorType
@@ -482,25 +483,39 @@ class Set:
         raise NotImplementedError
 
     @abstractmethod
-    def footprint(self) -> gpd.GeoDataFrame:
+    def _compute_geom(
+        self, geom_type: Literal["extent", "footprint"]
+    ) -> gpd.GeoDataFrame:
         """
-        Get the footprint of the set.
+        Get the extent or the footprint of the set.
 
+        Args:
+            geom_type (Literal["extent", "footprint"]): Either 'extent' or 'footprint'
         Returns:
             gpd.GeoDataFrame: Footprint of the set
         """
         raise NotImplementedError
 
-    @abstractmethod
-    def extent(self) -> gpd.GeoDataFrame:
+    @cache
+    def footprint(self) -> gpd.GeoDataFrame:
         """
-        Get the extent of the set.
+        Get the footprint of the pair, i.e. the intersection between reference and secondary footprints.
 
         Returns:
-            gpd.GeoDataFrame: Extent of the set
+            gpd.GeoDataFrame: Footprint of the pair
+        """
+        return self._compute_geom("footprint")
+
+    @cache
+    def extent(self) -> gpd.GeoDataFrame:
+        """
+        Get the extent of the pair, i.e. the intersection between reference and secondary extents.
+
+        Returns:
+            gpd.GeoDataFrame: Extent of the pair
 
         """
-        raise NotImplementedError
+        return self._compute_geom("extent")
 
     def has_band(self, band: BandType) -> bool:
         """
