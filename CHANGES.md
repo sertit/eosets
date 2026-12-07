@@ -3,6 +3,7 @@
 ## 0.6.0 (Unreleased)
 
 - FIX: FIX bug computing footprint instead of extent in Series
+- FIX: Fix Series `_compute_geom` intersection logic (was intersecting geometry with itself instead of with each mosaic)
 - DEPS: Switching rasters/vectors backend to GeoUtils (through `sertit` v2.0.0) 
 - CI: Better debug mode / dask handling in CI
 - DOC: Add main features, FAQ, architecture and contributing pages

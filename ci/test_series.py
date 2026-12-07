@@ -5,7 +5,7 @@ import pytest
 from eoreader.bands import NIR, RED
 from eoreader.env_vars import CI_EOREADER_BAND_FOLDER
 from eoreader.reader import Reader
-from sertit import ci, path, vectors
+from sertit import ci, misc, path, vectors
 from tempenv import tempenv
 
 from ci.scripts_utils import (
@@ -277,8 +277,6 @@ def test_series_from_custom_prod_disconnected(tmp_path):
                 assert len(series.mosaics[0].extent()) == 2
                 assert len(series.mosaics[1].extent()) == 1
             except AssertionError:
-                from sertit import misc
-
                 if misc.compare_version("sertit", "1.55", ">"):
                     pytest.xfail(
                         reason="Diff in bands are OK with unreleased eoreader / sertit / geoutils / xdem versions."

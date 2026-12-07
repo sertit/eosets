@@ -261,10 +261,8 @@ class Series(Set):
         LOGGER.debug(f"\tComputing {geom_type} on {self.condensed_name}...")
         geom = None
         for mos in self.mosaics:
-            if geom is None:
-                geom = getattr(mos, geom_type)().to_crs(self.reference_mosaic.crs)
-            else:
-                geom = geom.overlay(geom, "intersection")
+            mos_geom = getattr(mos, geom_type)().to_crs(self.reference_mosaic.crs)
+            geom = mos_geom if geom is None else geom.overlay(mos_geom, "intersection")
 
         return geom
 
