@@ -5,6 +5,7 @@
 - FIX: FIX bug computing footprint instead of extent in Series
 - DEPS: Switching rasters/vectors backend to GeoUtils (through `sertit` v2.0.0) 
 - CI: Better debug mode / dask handling in CI
+- DOC: Add main features, FAQ, architecture and contributing pages
 
 ## 0.5.6 (2026-09-28)
 

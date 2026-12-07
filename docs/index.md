@@ -6,6 +6,16 @@
 ```{eval-rst}
 .. toctree::
    :maxdepth: 1
+   :caption: For Users
+   :hidden:
+
+   main_features
+   faq
+```
+
+```{eval-rst}
+.. toctree::
+   :maxdepth: 1
    :caption: Tutorials
    :hidden:
 
@@ -30,7 +40,8 @@
    :caption: For Contributors
    :hidden:
 
+   contributing
+   architecture
    history
    Github Repository <https://github.com/sertit/eosets>
 ```
-
